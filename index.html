@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6th Grade Launchpad: Agent Training</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --math-color: #3498db;
+            --ela-color: #e67e22;
+            --sci-color: #2ecc71;
+            --life-color: #9b59b6;
+            --accent-gold: #f1c40f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 650px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        header h1 { margin: 0 0 5px 0; font-size: 1.8em; }
+        header p { margin: 0; opacity: 0.9; font-size: 0.95em; }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: #ffffff;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            font-weight: bold;
+            font-size: 1.05em;
+        }
+
+        .stat-item { display: flex; align-items: center; gap: 5px; }
+        .coin-count { color: #d4ac0d; }
+        .streak-count { color: #e74c3c; }
+
+        .view-panel {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: none;
+        }
+
+        .active { display: block; }
+
+        .grid-menu {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .course-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-top: 6px solid #ccc;
+        }
+
+        .course-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 12px rgba(0,0,0,0.08);
+        }
+
+        .completed-card {
+            opacity: 0.7;
+            background: #edf2f7;
+        }
+
+        #math-card { border-top-color: var(--math-color); }
+        #ela-card { border-top-color: var(--ela-color); }
+        #sci-card { border-top-color: var(--sci-color); }
+        #life-card { border-top-color: var(--life-color); }
+
+        .tutorial-box {
+            background: #f8fafc;
+            border-left: 5px solid #2c3e50;
+            padding: 18px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+            line-height: 1.6;
+            font-size: 1.05em;
+        }
+
+        .btn {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1em;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { background: #34495e; }
+
+        .quiz-option {
+            display: block;
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            padding: 14px;
+            margin: 12px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.15s ease;
+        }
+
+        .quiz-option:hover { background: #e2e8f0; transform: translateX(2px); }
+        
+        .correct { background: #d4edda !important; color: #155724; border-color: #c3e6cb; font-weight: bold; }
+        .incorrect { background: #f8d7da !important; color: #721c24; border-color: #f5c6cb; }
+        
+        .hidden { display: none; }
+
+        .reward-alert {
+            color: #27ae60;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <h1>🕵️‍♂️ Agent Training Launchpad</h1>
+        <p>Prepare for Mission: 6th Grade</p>
+    </header>
+
+    <!-- LIVE STATS BAR -->
+    <div class="stats-bar">
+        <div class="stat-item">🎖️ Rank: <span id="rank-display">Recruit</span></div>
+        <div class="stat-item">🪙 Coins: <span id="coin-display" class="coin-count">0</span></div>
+        <div class="stat-item">🔥 Streak: <span id="streak-display" class="streak-count">1 Day</span></div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboard-view" class="view-panel active">
+        <h3 style="margin-top: 0;">Today's Available Intel</h3>
+        <p style="color: #64748b; font-size: 0.95em;">Review the briefing files before cracking the daily codes.</p>
+        
+        <div class="grid-menu">
+            <div class="course-card" id="math-card" onclick="openCourse('math')">
+                <span style="font-size: 2em;">🔢</span>
+                <h4>Ratios & Rates</h4>
+                <span id="math-status" style="font-size: 0.85em; color: #64748b;">🔒 Unlocked</span>
+            </div>
+            <div class="course-card" id="ela-card" onclick="openCourse('ela')">
+                <span style="font-size: 2em;">📚</span>
+                <h4>Context Clues</h4>
+                <span id="ela-status" style="font-size: 0.85em; color: #64748b;">🔒 Unlocked</span>
+            </div>
+            <div class="course-card" id="sci-card" onclick="openCourse('sci')">
+                <span style="font-size: 2em;">🔬</span>
+                <h4>Variables</h4>
+                <span id="sci-status" style="font-size: 0.85em; color: #64748b;">🔒 Unlocked</span>
+            </div>
+            <div class="course-card" id="life-card" onclick="openCourse('life')">
+                <span style="font-size: 2em;">⏱️</span>
+                <h4>Time Boxing</h4>
+                <span id="life-status" style="font-size: 0.85em; color: #64748b;">🔒 Unlocked</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- DYNAMIC COURSE WINDOW -->
+    <div id="course-view" class="view-panel">
+        <h2 id="course-title" style="margin-top: 0;">Course Title</h2>
+        
+        <!-- STEP 1: TUTORIAL BRIEFING -->
+        <div id="tutorial-section">
+            <h4 style="margin-bottom: 5px; color: #64748b;">📋 STRATEGY BRIEFING</h4>
+            <div id="tutorial-content" class="tutorial-box"></div>
+            <button class="btn" onclick="startQuiz()">Unlock Code Wheel (Quiz) ➔</button>
+        </div>
+
+        <!-- STEP 2: QUIZ COMPONENT -->
+        <div id="quiz-section" class="hidden">
+            <h4 style="margin-bottom: 5px; color: #e74c3c;">🔑 MISSION CHECKPOINT</h4>
+            <div id="question-box">
+                <p id="question-text" style="font-weight: bold; font-size: 1.1em; margin-bottom: 15px;"></p>
+                <div id="options-container"></div>
+            </div>
+            
+            <!-- STEP 3: RESULTS & REWARDS -->
+            <div id="quiz-results" class="hidden" style="text-align: center;">
+                <span style="font-size: 3em;">🎉</span>
+                <h3>Checkpoint Evaluated!</h3>
+                <p id="score-text" style="font-size: 1.1em; font-weight: bold;"></p>
+                <p id="reward-text" class="reward-alert"></p>
+                <button class="btn" onclick="returnToDashboard()" style="margin-top: 15px;">Return to Command Center</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Core Educational Data Packet
+    const courses = {
+        math: {
+            title: "🔢 Math Sector: Ratios & Unit Rates",
+            tutorial: `A <b>ratio</b> compares two numbers. For instance, if a recipe needs 3 cups of flour and 2 cups of sugar, the ratio is 3 to 2 (written as 3:2).<br><br>
+                       A <b>unit rate</b> narrows a comparison down to <i>one specific item</i>. 
+                       <br>• <b>Pro-Tip:</b> Just divide the first number by the second number to uncover the rate per single unit. If 4 movie tickets cost $40, divide 40 by 4 to get the unit rate: <b>$10 per ticket</b>.`,
+            questions: [
+                { q: "A gym bag has 4 tennis balls and 5 baseballs. What is the ratio of baseballs to total balls?", a: ["5:4", "4:5", "5:9", "9:5"], correct: 2 },
+                { q: "If a 3-pack of energy drinks costs $9, what is the unit rate per individual can?", a: ["$1.50 per can", "$3.00 per can", "$4.50 per can", "$27.00 per can"], correct: 1 },
+                { q: "A skateboarder rolls 12 miles in 2 hours. What is their unit rate of speed?", a: ["6 miles per hour", "2 miles per hour", "12 miles per hour", "24 miles per hour"], correct: 0 },
+                { q: "The ratio of cats to dogs at a shelter is 2:3. If there are 6 cats, how many dogs are there?", a: ["3 dogs", "6 dogs", "9 dogs", "12 dogs"], correct: 2 },
+                { q: "Which statement cleanly describes a unit rate?", a: ["5 tables for 20 people", "100 miles driven", "$2.50 per pound of grapes", "3 red apples to 2 green apples"], correct: 2 }
+            ]
+        },
+        ela: {
+            title: "📚 ELA Sector: Context Clue Cracking",
+            tutorial: `When advanced text drops an unfamiliar word on you, don't stall out. Hunt down nearby words (<b>context clues</b>) to extract the target meaning.<br><br>
+                       Keep your eyes peeled for:<br>
+                       • <b>Synonyms:</b> Handing you a nearby matching, easier word.<br>
+                       • <b>Antonyms:</b> Giving you an exact opposite clue (e.g., 'While the path was treacherous, the final landing field was perfectly safe').`,
+            questions: [
+                { q: "Read: 'The coach felt ecstatic after our underdog team secured the victory at the buzzer.' What does ecstatic mean?", a: ["Devastated", "Immensely happy", "Confused", "Bored"], correct: 1 },
+                { q: "Read: 'The map layout was extremely transparent, ensuring no traveler lost their way.' Transparent means:", a: ["Completely clear", "Deceptive", "Boring", "Heavy"], correct: 0 },
+                { q: "Read: 'Unlike his talkative brother, Jeremy was quiet and reserved in crowds.' What does reserved mean?", a: ["Loud", "Shy or quiet", "Angry", "Selfish"], correct: 1 },
+                { q: "Read: 'The relentless downpour completely soaked our outdoor campsite within minutes.' What does relentless mean?", a: ["Slowly stopping", "Warm and sunny", "Continuous and unstopping", "Unnoticeable"], correct: 2 },
+                { q: "Spotting a word that represents the *opposite* of a mystery word means you used an...", a: ["Definition clue", "Synonym clue", "Antonym clue", "Example clue"], correct: 2 }
+            ]
+        },
+        sci: {
+            title: "🔬 Science Sector: Isolating Variables",
+            tutorial: `To uncover clear cause-and-effect relationships, scientists carefully isolate variables during live runs:<br><br>
+                       1. <b>Independent Variable:</b> The exact dial <i>you intentionally change</i>. (The Input / Cause)<br>
+                       2. <b>Dependent Variable:</b> The outcome value <i>you measure or observe</i>. (The Output / Effect)<br><br>
+                       • <b>Example:</b> Testing how different ramp heights change a toy car's travel speed means the <b>ramp height</b> is independent, and the <b>car speed</b> is dependent.`,
+            questions: [
+                { q: "You test if different weights of paper airplanes alter how far they fly. What is the independent variable?", a: ["The flight distance", "The paper weight", "The throwing style", "The room temperature"], correct: 1 },
+                { q: "A researcher tests if drinking cold water right before a race changes running times. What is the dependent variable?", a: ["The water temperature", "The running time", "The track layout", "The brand of running shoes"], correct: 1 },
+                { q: "What defines an Independent Variable?", a: ["The factor kept exactly identical", "The result data recorded at the end", "The primary element you intentionally alter", "An unexpected error in your data"], correct: 2 },
+                { q: "Why should a fair experiment carry only *one* independent variable at a time?", a: ["To save processing budget", "To cleanly prove exactly which change caused the final result", "To speed up the experiment timeframe", "To make graph setup easier"], correct: 1 },
+                { q: "Tracking if study background music raises quiz scores means the final quiz score is the:", a: ["Independent variable", "Dependent variable", "Constant baseline", "Hypothesis statement"], correct: 1 }
+            ]
+        },
+        life: {
+            title: "⏱️ Life Prep Sector: Mastering Time Boxing",
+            tutorial: `Middle school bumps up your tracking requirements with separate classrooms, changing periods, and varying deadlines. <b>Time Boxing</b> keeps you ahead.<br><br>
+                       • <b>The Strategy:</b> Drop vague intentions like 'I will study tonight.' Instead, box a firm window: 'I will lock in 20 minutes of hyper-focused history work right here.' Once the window closes, your block terminates and you take a scheduled break. It stops procrastination dead in its tracks.`,
+            questions: [
+                { q: "What is the primary operational goal of Time Boxing?", a: ["Rushing assignments to finish first", "Dedicating a fixed, focused time block to a set task", "Skipping complex schoolwork items", "Eliminating daily free time"], correct: 1 },
+                { q: "A large research project drops on your desk. What is the ultimate tactical approach?", a: ["Pulling an all-nighter right before the deadline", "Breaking it down into 25-minute focus boxes spread across several days", "Ignoring it and claiming you forgot", "Finishing it all in a single chaotic 6-hour burst"], correct: 1 },
+                { q: "What should an operative do with personal devices during a designated Time Box block?", a: ["Check notifications every 3 minutes", "Set to silent/do not disturb and remove from line of sight", "Hold it in your non-dominant hand", "Stream videos alongside your work space"], correct: 1 },
+                { q: "True or False: Building structural break times into your tracker helps maintain mental clarity.", a: ["True", "False"], correct: 0 },
+                { q: "If your attention drifts off-course during a timed block, what should you do?", a: ["Scrap your entire log for the day", "Calmly pivot your attention back to the current boxed task", "Instantly jump to an easier subject", "Close your notebook and start a video game"], correct: 1 }
+            ]
+        }
+    };
+
+    // Global Interactive State Engines (Saves in Browser Storage automatically)
+    let userCoins = parseInt(localStorage.getItem('agentCoins')) || 0;
+    let userStreak = parseInt(localStorage.getItem('agentStreak')) || 3; // Fun starting point
+    let completedToday = JSON.parse(localStorage.getItem('completedToday')) || { math: false, ela: false, sci: false, life: false };
+
+    let currentCourseKey = '';
+    let currentQuestionIndex = 0;
+    let currentScore = 0;
+
+    // Secure Sound Generation Pipeline
+    const soundCorrect = new Audio('https://assets.mixkit.co/active_storage/sfx/2019/2019-84.wav');
+    const soundComplete = new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-84.wav');
+
+    function initializeStats() {
+        document.getElementById('coin-display').innerText = userCoins;
+        document.getElementById('streak-display').innerText = `${userStreak} Days`;
+        updateRank();
+        
+        // Render completed states
+        for (let key in completedToday) {
+            if (completedToday[key]) {
+                const card = document.getElementById(`${key}-card`);
+                card.classList.add('completed-card');
+                document.getElementById(`${key}-status`).innerText = "✅ Mission Complete";
+            }
+        }
+    }
+
+    function updateRank() {
+        let rank = "Recruit";
+        if (userCoins >= 500) rank = "Master Operative";
+        else if (userCoins >= 300) rank = "Specialist";
+        else if (userCoins >= 100) rank = "Field Agent";
+        document.getElementById('rank-display').innerText = rank;
+    }
+
+    function openCourse(courseKey) {
+        currentCourseKey = courseKey;
+        const data = courses[courseKey];
+        
+        document.getElementById('course-title').innerText = data.title;
+        document.getElementById('tutorial-content').innerHTML = data.tutorial;
+        
+        document.getElementById('tutorial-section').classList.remove('hidden');
+        document.getElementById('quiz-section').classList.add('hidden');
+        document.getElementById('quiz-results').classList.add('hidden');
+        document.getElementById('question-box').classList.remove('hidden');
+        
+        currentQuestionIndex = 0;
+        currentScore = 0;
+
+        document.getElementById('dashboard-view').classList.remove('active');
+        document.getElementById('course-view').classList.add('active');
+    }
+
+    function startQuiz() {
+        document.getElementById('tutorial-section').classList.add('hidden');
+        document.getElementById('quiz-section').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qData = courses[currentCourseKey].questions[currentQuestionIndex];
+        document.getElementById('question-text').innerText = `Code Check ${currentQuestionIndex + 1}/5: ${qData.q}`;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        qData.a.forEach((option, idx) => {
+            const div = document.createElement('div');
+            div.className = 'quiz-option';
+            div.innerText = option;
+            div.onclick = () => handleAnswer(idx, div);
+            optionsContainer.appendChild(div);
+        });
+    }
+
+    function handleAnswer(selectedIndex, selectedElem) {
+        const qData = courses[currentCourseKey].questions[currentQuestionIndex];
+        const options = document.getElementsByClassName('quiz-option');
+        
+        for (let opt of options) { opt.onclick = null; }
+
+        if (selectedIndex === qData.correct) {
+            selectedElem.classList.add('correct');
+            soundCorrect.play().catch(()=>{}); // Catch intercepts browser block policies
+            currentScore++;
+        } else {
+            selectedElem.classList.add('incorrect');
+            options[qData.correct].classList.add('correct');
+        }
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < courses[currentCourseKey].questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }, 1800);
+    }
+
+    function showResults() {
+        document.getElementById('question-box').classList.add('hidden');
+        document.getElementById('quiz-results').classList.remove('hidden');
+        soundComplete.play().catch(()=>{});
+
+        let standardCoins = currentScore * 10;
+        let bonusCoins = (currentScore === 5) ? 50 : 0;
+        let finalPayout = standardCoins + bonusCoins;
+
+        // Process Ledger Modifications
+        if (!completedToday[currentCourseKey]) {
+            userCoins += finalPayout;
+            completedToday[currentCourseKey] = true;
+            localStorage.setItem('agentCoins', userCoins);
+            localStorage.setItem('completedToday', JSON.stringify(completedToday));
+            
+            document.getElementById('reward-text').innerText = `+${finalPayout} Coins Deposited! ${bonusCoins ? '🏆 PERFECT BONUS ALIGNED!' : ''}`;
+        } else {
+            document.getElementById('reward-text').innerText = "Intel previously cleared. Score updated, but rewards already banked.";
+        }
+
+        document.getElementById('score-text').innerText = `Decoded ${currentScore} of 5 secure items successfully.`;
+        initializeStats();
+    }
+
+    function returnToDashboard() {
+        document.getElementById('course-view').classList.remove('active');
+        document.getElementById('dashboard-view').classList.add('active');
+    }
+
+    // Run Initialization
+    window.onload = initializeStats;
+</script>
+
+</body>
+</html>
